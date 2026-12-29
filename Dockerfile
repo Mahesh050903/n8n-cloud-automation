@@ -1,7 +1,8 @@
-# Official stable n8n image hosted on n8n's registry.
+# Official stable n8n image hosted on GitHub Container Registry (GHCR).
+# Using ghcr.io avoids Docker Hub / docker.n8n.io anonymous 429 rate limits on shared cloud builders like Render.
 # Tip: For strict reproducibility in production, pin a specific version tag
-# (e.g., docker.n8n.io/n8nio/n8n:2.x.x) instead of :latest.
-FROM docker.n8n.io/n8nio/n8n:latest
+# (e.g., ghcr.io/n8n-io/n8n:2.x.x) instead of :latest.
+FROM ghcr.io/n8n-io/n8n:latest
 
 # Safe runtime defaults (overridden by Render Blueprint, docker-compose, or .env)
 ENV N8N_LISTEN_ADDRESS="0.0.0.0" \

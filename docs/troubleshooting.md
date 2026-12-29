@@ -61,3 +61,8 @@ Common issues when running n8n locally with Docker Compose or on Render Free.
 ## 8. Local Docker Compose Fails: Missing Variable Error
 - **Symptom:** `docker compose up` complains `Set DB_POSTGRESDB_PASSWORD in your .env file`.
 - **Fix:** Run `cp .env.example .env`, generate a random `N8N_ENCRYPTION_KEY`, set a strong `DB_POSTGRESDB_PASSWORD`, and re-run `docker compose up -d`.
+
+## 9. Render Build Fails With `429 Too Many Requests` Pulling n8n Image
+- **Symptom:** Build log fails at `FROM docker.n8n.io/n8nio/n8n:latest` with `429 Too Many Requests`.
+- **Cause:** Shared cloud builder IPs hit anonymous rate limits on `docker.n8n.io` / Docker Hub.
+- **Fix:** Use n8n's official GitHub Container Registry image (`ghcr.io/n8n-io/n8n:latest`) in `Dockerfile`.
