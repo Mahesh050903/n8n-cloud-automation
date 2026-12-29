@@ -84,12 +84,26 @@ services:
         value: Asia/Kolkata
 
       # Stability & 512 MB free-tier memory / 1 GB DB storage tuning
+      # Cap BOTH main n8n heap and JS task runner child process heap so total RSS stays under 512 MB.
       - key: NODE_OPTIONS
-        value: --max-old-space-size=384
+        value: --max-old-space-size=256
+      - key: N8N_RUNNERS_MAX_OLD_SPACE_SIZE
+        value: "96"
+      # On 0.15 CPU cold starts, runner boot can exceed the default 30s token TTL.
+      - key: N8N_RUNNERS_GRANT_TOKEN_TTL
+        value: "120"
+      - key: N8N_DEFAULT_BINARY_DATA_MODE
+        value: filesystem
+      - key: N8N_COMMUNITY_PACKAGES_ENABLED
+        value: "false"
+      - key: N8N_VERSION_NOTIFICATIONS_ENABLED
+        value: "false"
+      - key: N8N_HIRING_BANNER_ENABLED
+        value: "false"
       - key: EXECUTIONS_DATA_PRUNE
         value: "true"
       - key: EXECUTIONS_DATA_MAX_AGE
-        value: "168"
+        value: "72"
       - key: N8N_DIAGNOSTICS_ENABLED
         value: "false"
 
