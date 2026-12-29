@@ -84,14 +84,16 @@ services:
         value: Asia/Kolkata
 
       # Stability & 512 MB free-tier memory / 1 GB DB storage tuning
-      # Cap BOTH main n8n heap and JS task runner child process heap so total RSS stays under 512 MB.
+      # Measured on n8n 3.7.6: main process needs >256 MB V8 heap just to boot,
+      # while spawning an internal JS task runner child process pushes total RSS over 512 MB.
+      # Setting N8N_RUNNERS_MODE=external disables the in-container runner child process
+      # (webhooks, HTTP, Set, If, Schedule, expressions work; standalone Code nodes need a runner).
       - key: NODE_OPTIONS
-        value: --max-old-space-size=256
-      - key: N8N_RUNNERS_MAX_OLD_SPACE_SIZE
-        value: "96"
-      # On 0.15 CPU cold starts, runner boot can exceed the default 30s token TTL.
-      - key: N8N_RUNNERS_GRANT_TOKEN_TTL
-        value: "120"
+        value: --max-old-space-size=352
+      - key: N8N_RUNNERS_MODE
+        value: external
+      - key: N8N_RUNNERS_AUTH_TOKEN
+        generateValue: true
       - key: N8N_DEFAULT_BINARY_DATA_MODE
         value: filesystem
       - key: N8N_COMMUNITY_PACKAGES_ENABLED

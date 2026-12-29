@@ -5,14 +5,14 @@ Common issues when running n8n locally with Docker Compose or on Render Free.
 ---
 
 ## 1. Container Crashes / Out of Memory (OOM) on Render Free
-- **Symptom:** Deploy succeeds briefly, then service returns `502 Bad Gateway` and restarts with `Ran out of memory (used over 512MB)` or exit code `137`.
-- **Cause:** Render Free provides **512 MB RAM / 0.15 CPU**. Modern n8n launches a JS task runner child process alongside the main Node.js process, so if `NODE_OPTIONS` is too high (e.g., `384`) or the runner heap is uncapped, combined memory exceeds 512 MB.
+- **Symptom:** Deploy succeeds briefly, then service returns `502 Bad Gateway` and restarts with `Ran out of memory (used over 512MB)` (or exit `134` JS heap OOM if `--max-old-space-size` is too low).
+- **Cause:** Render Free provides **512 MB RAM / 0.15 CPU**. On n8n 3.7.x, the main Node.js process alone needs >256 MB V8 heap just to boot, and an internal JS task runner child process pushes total RSS over 512 MB.
 - **Fixes:**
-  - Cap **both** heaps: `NODE_OPTIONS=--max-old-space-size=256` and `N8N_RUNNERS_MAX_OLD_SPACE_SIZE=96`.
-  - Increase `N8N_RUNNERS_GRANT_TOKEN_TTL=120` so slow 0.15 CPU cold starts do not hit the 30s runner timeout retry loop.
+  - Set `NODE_OPTIONS=--max-old-space-size=352` (do **not** go down to `256` on n8n 3.x).
+  - Set `N8N_RUNNERS_MODE=external` (with a random `N8N_RUNNERS_AUTH_TOKEN`) to stop spawning the in-container runner child process. *(Tradeoff: standalone `Code` nodes need an external runner sidecar; standard nodes and `{{ ... }}` expressions continue to work.)*
   - Disable optional overhead: `N8N_COMMUNITY_PACKAGES_ENABLED=false`, `N8N_VERSION_NOTIFICATIONS_ENABLED=false`, `N8N_HIRING_BANNER_ENABLED=false`, `N8N_DEFAULT_BINARY_DATA_MODE=filesystem`.
   - Keep `EXECUTIONS_DATA_PRUNE=true` and `EXECUTIONS_DATA_MAX_AGE=72`.
-  - Avoid processing large files or heavy AI loops on 512 MB RAM — upgrade to **at least 1–2 GB RAM** for production AI workloads.
+  - For Code nodes, heavy AI Agent loops, or guaranteed stability, use **at least 1–2 GB RAM**.
 
 ## 2. Health Check Fails (`/healthz/readiness`)
 - **Symptom:** Render deploy hangs on `Starting...` and fails health check.
