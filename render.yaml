@@ -1,0 +1,111 @@
+# Render Blueprint Specification for n8n Cloud Automation
+# Docs: https://render.com/docs/blueprint-spec
+#
+# IMPORTANT FREE-TIER LIMITATIONS (DO NOT IGNORE):
+# 1. Free Web Service (0.1 CPU, 512 MB RAM):
+#    - Spins down after 15 minutes of inactivity (~30-60s cold start).
+#    - Scheduled triggers do NOT execute reliably while sleeping.
+#    - 750 shared free instance hours/month per workspace.
+#    - No persistent disk on free plan (workflows/credentials live in Postgres).
+# 2. Free Render PostgreSQL (1 GB storage):
+#    - EXPIRES 30 DAYS after creation (+14-day grace period, then PERMANENTLY DELETED).
+#    - Paid Basic-256MB Postgres starts at $6/mo + ~$0.30/GB storage.
+#    - Long-term $0 alternative: use an external free Postgres (e.g., Neon or Supabase)
+#      and set DB_POSTGRESDB_* manually in Render Dashboard instead of provisioning
+#      a Render Free database.
+#
+# Cost check: Both resources below use plan: free ($0/month during the 30-day DB window).
+# Never upgrade to a paid plan without explicit approval.
+
+services:
+  - type: web
+    name: n8n-cloud-automation
+    runtime: docker
+    plan: free
+    region: singapore # Closest Render region to India (Asia/Kolkata)
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz/readiness
+    autoDeployTrigger: commit
+    envVars:
+      # Render binds web services to PORT (default 10000); Dockerfile maps PORT -> N8N_PORT.
+      - key: PORT
+        value: "10000"
+
+      # Reverse-proxy TLS termination (Render terminates HTTPS at the edge proxy).
+      # N8N_HOST, N8N_WEBHOOK_URL, and N8N_EDITOR_BASE_URL are automatically derived
+      # at runtime from RENDER_EXTERNAL_HOSTNAME / RENDER_EXTERNAL_URL in Dockerfile
+      # unless you override them manually in the Render Dashboard.
+      - key: N8N_PROTOCOL
+        value: http
+      - key: N8N_PROXY_HOPS
+        value: "1"
+      - key: N8N_SECURE_COOKIE
+        value: "true"
+      - key: N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS
+        value: "true"
+
+      # Auto-generated secure encryption key (NEVER commit this to GitHub; back it up safely!)
+      - key: N8N_ENCRYPTION_KEY
+        generateValue: true
+
+      # PostgreSQL internal private network connection (no public DB exposure)
+      - key: DB_TYPE
+        value: postgresdb
+      - key: DB_POSTGRESDB_HOST
+        fromDatabase:
+          name: n8n-postgres
+          property: host
+      - key: DB_POSTGRESDB_PORT
+        fromDatabase:
+          name: n8n-postgres
+          property: port
+      - key: DB_POSTGRESDB_DATABASE
+        fromDatabase:
+          name: n8n-postgres
+          property: database
+      - key: DB_POSTGRESDB_USER
+        fromDatabase:
+          name: n8n-postgres
+          property: user
+      - key: DB_POSTGRESDB_PASSWORD
+        fromDatabase:
+          name: n8n-postgres
+          property: password
+      # Render internal Postgres supports TLS using self-signed certificates.
+      - key: DB_POSTGRESDB_SSL_ENABLED
+        value: "true"
+      - key: DB_POSTGRESDB_SSL_REJECT_UNAUTHORIZED
+        value: "false"
+
+      # Timezone
+      - key: GENERIC_TIMEZONE
+        value: Asia/Kolkata
+      - key: TZ
+        value: Asia/Kolkata
+
+      # Stability & 512 MB free-tier memory / 1 GB DB storage tuning
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384
+      - key: EXECUTIONS_DATA_PRUNE
+        value: "true"
+      - key: EXECUTIONS_DATA_MAX_AGE
+        value: "168"
+      - key: N8N_DIAGNOSTICS_ENABLED
+        value: "false"
+
+      # Keep custom domain / external URL overrides untouched on future Blueprint syncs
+      # (Leave unset to auto-use Render's default https://<service>.onrender.com/ URL)
+      - key: N8N_WEBHOOK_URL
+        sync: false
+      - key: N8N_EDITOR_BASE_URL
+        sync: false
+
+databases:
+  - name: n8n-postgres
+    plan: free # WARNING: Expires strictly 30 days after creation! See docs/deployment.md.
+    region: singapore
+    databaseName: n8n
+    user: n8n_user
+    postgresMajorVersion: "16"
+    # Restrict external network access (only Render internal services can connect).
+    ipAllowList: []

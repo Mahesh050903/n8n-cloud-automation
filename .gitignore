@@ -1,0 +1,31 @@
+# Secrets & environment files (NEVER commit these)
+.env
+.env.local
+.env.*.local
+.env.production
+*.pem
+*.key
+*.crt
+*.secret
+
+# Local n8n data & database backups
+n8n_data/
+postgres_data/
+*.sqlite
+*.sqlite3
+*.sql
+*.dump
+*.bak
+backups/
+
+# Exported workflows that might accidentally contain credentials
+workflows/*.secret.json
+workflows/*credentials*.json
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

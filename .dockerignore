@@ -1,0 +1,23 @@
+# Never send secrets or local files into Docker build context
+.env
+.env.*
+!.env.example
+
+.git
+.gitignore
+.dockerignore
+README.md
+docs/
+workflows/
+docker-compose.yml
+render.yaml
+
+*.log
+*.bak
+*.sql
+*.dump
+*.key
+*.pem
+node_modules/
+.DS_Store
+Thumbs.db
